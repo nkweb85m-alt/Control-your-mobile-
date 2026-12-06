@@ -10,7 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -q dhun-hand-android.zip
+        run: |
+          ls -la
+          unzip -q -o "$(ls *.zip | head -1)"
+          find . -name settings.gradle.kts -not -path "./.git/*"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,15 +21,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - name: Download hand gesture model
-        run: |
-          mkdir -p dhun-hand-android/app/src/main/assets
-          curl -L -o dhun-hand-android/app/src/main/assets/gesture_recognizer.task \
-            https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
       - name: Build debug APK
-        working-directory: dhun-hand-android
-        run: gradle assembleDebug --no-daemon
+        run: |
+          DIR="$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)")"
+          mkdir -p "$DIR/app/src/main/assets"
+          curl -L -o "$DIR/app/src/main/assets/gesture_recognizer.task" \
+            https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
+          cd "$DIR"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: dhun-hand-apk
-          path: dhun-hand-android/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app-debug.apk"
